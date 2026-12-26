@@ -81,17 +81,13 @@ public class CountdownWidget extends AppWidgetProvider {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** What the card shows; shared by the widget and the app screen. */
-    record Snapshot(String header, String title, CharSequence days, String hint) {
-        boolean hasEvent() {
-            return days != null;
-        }
-    }
+    /** What the card shows; {@code days} is null when there is no countdown. */
+    private record Snapshot(String header, String title, CharSequence days) {}
 
     /** Reads the calendar; call off the main thread. */
-    static Snapshot load(Context context) {
+    private static Snapshot load(Context context) {
         if (!hasCalendarPermission(context)) {
-            return new Snapshot("最近倒数日", "读取小米日历里的倒数日", null, "点按授权");
+            return new Snapshot("最近倒数日", "点按授权日历", null);
         }
         ZoneId zone = ZoneId.systemDefault();
         LocalDate today = LocalDate.now(zone);
@@ -99,15 +95,14 @@ public class CountdownWidget extends AppWidgetProvider {
             CalendarData.Occurrence nearest =
                     CalendarData.nearest(context.getContentResolver(), today, zone);
             if (nearest == null) {
-                return new Snapshot("最近倒数日", "暂无未来的倒数日", null, "在小米日历中添加");
+                return new Snapshot("最近倒数日", "暂无倒数日", null);
             }
             return new Snapshot(formatDate(nearest.date(), today), nearest.title(),
                     formatDays(ChronoUnit.DAYS.between(today, nearest.date()),
-                            context.getColor(R.color.widget_accent)),
-                    null);
+                            context.getColor(R.color.widget_accent)));
         } catch (RuntimeException error) {
             Log.w("MiCountdown", "Calendar read failed", error);
-            return new Snapshot("最近倒数日", "读取失败", null, "点按重试");
+            return new Snapshot("最近倒数日", "读取失败，点按重试", null);
         }
     }
 
@@ -128,17 +123,9 @@ public class CountdownWidget extends AppWidgetProvider {
             RemoteViews views = new RemoteViews(context.getPackageName(), layout);
             views.setTextViewText(R.id.date, snapshot.header());
             views.setTextViewText(R.id.title, snapshot.title());
-            // Without an event, a short call to action takes the number's place
-            // instead of a giant placeholder dash.
-            if (snapshot.hasEvent()) {
-                views.setTextViewText(R.id.days, snapshot.days());
-                views.setViewVisibility(R.id.days, View.VISIBLE);
-                views.setViewVisibility(R.id.hint, View.GONE);
-            } else {
-                views.setTextViewText(R.id.hint, snapshot.hint());
-                views.setViewVisibility(R.id.days, View.GONE);
-                views.setViewVisibility(R.id.hint, View.VISIBLE);
-            }
+            views.setTextViewText(R.id.days, snapshot.days());
+            views.setViewVisibility(R.id.days,
+                    snapshot.days() == null ? View.GONE : View.VISIBLE);
             views.setOnClickPendingIntent(R.id.card, openApp);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 Bundle options = manager.getAppWidgetOptions(id);

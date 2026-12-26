@@ -85,19 +85,4 @@
         <item name="android:textColor">@color/widget_number</item>
         <item name="android:textSize">48sp</item>
     </style>
-
-    <!-- Replaces the number when there is no event: what to do next. -->
-    <style name="WidgetHint">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:paddingBottom">6dp</item>
-        <item name="android:maxLines">2</item>
-        <item name="android:ellipsize">end</item>
-        <item name="android:includeFontPadding">false</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:letterSpacing">0.01</item>
-        <item name="android:textColor">@color/widget_accent</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:visibility">gone</item>
-    </style>
 </resources>
