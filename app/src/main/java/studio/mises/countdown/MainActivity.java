@@ -62,9 +62,10 @@ public class MainActivity extends Activity {
     private void refresh() {
         CountdownWidget.refresh(this);
         if (!CountdownWidget.hasCalendarPermission(this)) {
-            // "While in use" would leave the widget unable to read the calendar.
-            showMessage("授权时选「始终允许」");
-            showPrimary("授权日历", this::requestCalendar);
+            // Names the option to pick: "while in use" would leave the widget
+            // unable to read the calendar.
+            showMessage(null);
+            showPrimary("始终允许读取日历", this::requestCalendar);
             return;
         }
 
@@ -100,7 +101,10 @@ public class MainActivity extends Activity {
         }
         list.removeAllViews();
         for (CalendarData.Occurrence occurrence : all) {
-            View row = getLayoutInflater().inflate(R.layout.item_countdown, list, false);
+            // The nearest day stands out by size alone.
+            boolean nearest = occurrence.date().equals(all.get(0).date());
+            View row = getLayoutInflater().inflate(
+                    nearest ? R.layout.item_nearest : R.layout.item_countdown, list, false);
             ((TextView) row.findViewById(R.id.row_title)).setText(occurrence.title());
             ((TextView) row.findViewById(R.id.row_date))
                     .setText(CountdownWidget.formatDate(occurrence.date(), today));

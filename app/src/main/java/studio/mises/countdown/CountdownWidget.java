@@ -30,9 +30,9 @@ import java.util.concurrent.Executors;
 
 public class CountdownWidget extends AppWidgetProvider {
     static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
-    private static final DateTimeFormatter THIS_YEAR =
+    private static final DateTimeFormatter WITHIN_A_YEAR =
             DateTimeFormatter.ofPattern("M月d日 EEE", Locale.CHINA);
-    private static final DateTimeFormatter OTHER_YEAR =
+    private static final DateTimeFormatter LATER =
             DateTimeFormatter.ofPattern("yyyy年M月d日 EEE", Locale.CHINA);
 
     static void refresh(Context context) {
@@ -81,13 +81,17 @@ public class CountdownWidget extends AppWidgetProvider {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** What the card shows; {@code days} is null when there is no countdown. */
-    private record Snapshot(String header, String title, CharSequence days) {}
+    /** What the card shows; without a countdown only the title is set. */
+    private record Snapshot(String date, String title, CharSequence days) {
+        Snapshot(String title) {
+            this(null, title, null);
+        }
+    }
 
     /** Reads the calendar; call off the main thread. */
     private static Snapshot load(Context context) {
         if (!hasCalendarPermission(context)) {
-            return new Snapshot("最近倒数日", "点按授权日历", null);
+            return new Snapshot("点按授权日历");
         }
         ZoneId zone = ZoneId.systemDefault();
         LocalDate today = LocalDate.now(zone);
@@ -95,14 +99,14 @@ public class CountdownWidget extends AppWidgetProvider {
             CalendarData.Occurrence nearest =
                     CalendarData.nearest(context.getContentResolver(), today, zone);
             if (nearest == null) {
-                return new Snapshot("最近倒数日", "暂无倒数日", null);
+                return new Snapshot("暂无倒数日");
             }
             return new Snapshot(formatDate(nearest.date(), today), nearest.title(),
                     formatDays(ChronoUnit.DAYS.between(today, nearest.date()),
                             context.getColor(R.color.widget_accent)));
         } catch (RuntimeException error) {
             Log.w("MiCountdown", "Calendar read failed", error);
-            return new Snapshot("最近倒数日", "读取失败，点按重试", null);
+            return new Snapshot("读取失败，点按重试");
         }
     }
 
@@ -121,11 +125,12 @@ public class CountdownWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         for (int id : ids) {
             RemoteViews views = new RemoteViews(context.getPackageName(), layout);
-            views.setTextViewText(R.id.date, snapshot.header());
+            int details = snapshot.days() == null ? View.GONE : View.VISIBLE;
+            views.setTextViewText(R.id.date, snapshot.date());
+            views.setViewVisibility(R.id.header, details);
             views.setTextViewText(R.id.title, snapshot.title());
             views.setTextViewText(R.id.days, snapshot.days());
-            views.setViewVisibility(R.id.days,
-                    snapshot.days() == null ? View.GONE : View.VISIBLE);
+            views.setViewVisibility(R.id.days, details);
             views.setOnClickPendingIntent(R.id.card, openApp);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 Bundle options = manager.getAppWidgetOptions(id);
@@ -135,8 +140,9 @@ public class CountdownWidget extends AppWidgetProvider {
         }
     }
 
+    /** The year is only spelled out where month and day alone would be ambiguous. */
     static String formatDate(LocalDate date, LocalDate today) {
-        return (date.getYear() == today.getYear() ? THIS_YEAR : OTHER_YEAR).format(date);
+        return (date.isBefore(today.plusYears(1)) ? WITHIN_A_YEAR : LATER).format(date);
     }
 
     static CharSequence formatDays(long remaining, int accent) {

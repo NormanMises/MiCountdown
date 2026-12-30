@@ -2,18 +2,18 @@
     android:id="@+id/card"
     style="@style/WidgetCard">
 
-    <LinearLayout style="@style/WidgetHeaderRow">
+    <LinearLayout
+        android:id="@+id/header"
+        style="@style/WidgetHeaderRow">
         <ImageView style="@style/WidgetDot" />
         <TextView
             android:id="@+id/date"
-            style="@style/WidgetHeader"
-            android:text="最近倒数日" />
+            style="@style/WidgetHeader" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/title"
-        style="@style/WidgetTitle"
-        android:text="正在读取…" />
+        style="@style/WidgetTitle" />
 
     <TextView
         android:id="@+id/days"
